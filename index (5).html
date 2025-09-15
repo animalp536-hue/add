@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Add Delivery Address</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:Arial, sans-serif;}
+  body{background:#fff;color:#333;}
+  header{
+    display:flex;
+    align-items:center;
+    padding:12px;
+    border-bottom:1px solid #ddd;
+  }
+  header h1{
+    flex:1;
+    text-align:center;
+    font-size:20px;
+    font-weight:600;
+  }
+  .back-arrow{
+    font-size:30px;
+    text-decoration:none;
+    color:#333;
+  }
+
+  .steps{
+    display:flex;
+    justify-content:space-around;
+    padding:16px 0;
+    border-bottom:1px solid #eee;
+  }
+  .step{
+    text-align:center;
+    flex:1;
+    position:relative;
+  }
+  .circle{
+    width:28px;height:28px;
+    line-height:28px;
+    border-radius:50%;
+    display:inline-block;
+    font-size:14px;
+    color:#fff;
+    margin-bottom:4px;
+  }
+  .active .circle{background:#f39c12;}
+  .inactive .circle{background:#ccc;}
+  .label{
+    font-size:12px;
+    color:#666;
+  }
+
+  form{
+    padding:16px;
+  }
+  .field{
+    margin-bottom:12px;
+  }
+  .field input, .field select{
+    width:100%;
+    padding:10px;
+    font-size:14px;
+    border:1px solid #ccc;
+    border-radius:6px;
+  }
+  .half-fields{
+    display:flex;
+    gap:10px;
+  }
+
+  .btn{
+    display:block;
+    width:100%;
+    padding:14px;
+    background:#f39c12;
+    color:#fff;
+    border:none;
+    border-radius:6px;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+    margin-top:10px;
+  }
+  .btn:active{background:#d98200;}
+</style>
+</head>
+<body>
+
+<header>
+  <a href="javascript:void(0)" class="back-arrow" onclick="goBack()">&#8592;</a>
+  <h1>Add delivery address</h1>
+</header>
+
+<div class="steps">
+  <div class="step active">
+    <div class="circle">1</div>
+    <div class="label">Address</div>
+  </div>
+  <div class="step inactive">
+    <div class="circle">2</div>
+    <div class="label">Order Summary</div>
+  </div>
+  <div class="step inactive">
+    <div class="circle">3</div>
+    <div class="label">Payment</div>
+  </div>
+</div>
+
+<form id="addressForm">
+  <div class="field">
+    <input type="text" placeholder="Full Name (Required)*" required>
+  </div>
+  <div class="field">
+    <input type="tel" placeholder="Mobile number (Required)*" required>
+  </div>
+  <div class="field">
+    <input type="text" placeholder="Pincode (Required)*" required>
+  </div>
+  <div class="half-fields">
+    <div class="field" style="flex:1;">
+      <input type="text" placeholder="City (Required)*" required>
+    </div>
+    <div class="field" style="flex:1;">
+      <select required>
+        <option value="">State</option>
+        <option>Andhra Pradesh</option>
+        <option>Arunachal Pradesh</option>
+        <option>Assam</option>
+        <option>Bihar</option>
+        <option>Chhattisgarh</option>
+        <option>Goa</option>
+        <option>Gujarat</option>
+        <option>Haryana</option>
+        <option>Himachal Pradesh</option>
+        <option>Jharkhand</option>
+        <option>Karnataka</option>
+        <option>Kerala</option>
+        <option>Madhya Pradesh</option>
+        <option>Maharashtra</option>
+        <option>Manipur</option>
+        <option>Meghalaya</option>
+        <option>Mizoram</option>
+        <option>Nagaland</option>
+        <option>Odisha</option>
+        <option>Punjab</option>
+        <option>Rajasthan</option>
+        <option>Sikkim</option>
+        <option>Tamil Nadu</option>
+        <option>Telangana</option>
+        <option>Tripura</option>
+        <option>Uttar Pradesh</option>
+        <option>Uttarakhand</option>
+        <option>West Bengal</option>
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <input type="text" placeholder="House No., Building Name">
+  </div>
+  <div class="field">
+    <input type="text" placeholder="Road name, Area, Colony">
+  </div>
+  <button type="submit" class="btn">Save Address</button>
+</form>
+<script>
+  function goBack() {
+    if (window.history.length > 1) {
+      window.history.back();  // go to previous page
+    } else {
+      window.location.href = "/"; // fallback → change "/" to your homepage
+    }
+  }
+</script>
+
+(function () {
+  // === Config & Demo Data ===
+  const DEMO_PINCODE_MAP = {
+    '400018': { city: 'Mumbai', state: 'Maharashtra' },
+    '110001': { city: 'New Delhi', state: 'Delhi' },
+    '500001': { city: 'Hyderabad', state: 'Telangana' },
+    // add more demo entries as needed
+  };
+
+  const selectors = {
+    fullname: '#fullname',
+    mobile: '#mobile',
+    pincode: '#pincode',
+    city: '#city',
+    state: '#state',
+    addressline: '#addressline',
+    saveBtn: '#saveAddressBtn',
+    fillDemoBtn: '#fillDemoBtn',
+    addressFeedback: '#addressFeedback',
+    deliverName: '#deliverName',
+    deliverAddr: '#deliverAddr',
+    deliverPhone: '#deliverPhone',
+    proceedPaymentBtn: '#proceedPaymentBtn',
+    paymentCard: '#paymentCard',
+    orderSummaryCard: '#orderSummaryCard',
+    addressStep: '#addressStep',
+    editAddressBtn: '#editAddressBtn',
+    confirmationCard: '#confirmationCard'
+  };
+
+  // Helper to get element
+  function $(sel) {
+    return document.querySelector(sel);
+  }
+
+  // Format phone check for Indian numbers
+  function isValidIndianMobile(n) {
+    // Accepts 10-digit starting with 6-9
+    return /^[6-9]\d{9}$/.test(n);
+  }
+
+  // Simple pincode lookup (demo)
+  function lookupPincode(pin) {
+    return DEMO_PINCODE_MAP[pin] || null;
+  }
+
+  // Show feedback message (error or success)
+  function showFeedback(msg, opts = {}) {
+    const el = $(selectors.addressFeedback);
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('danger', 'success');
+    if (opts.type === 'error') el.classList.add('danger');
+    else if (opts.type === 'success') el.classList.add('success');
+    if (opts.timeout) {
+      setTimeout(() => { el.textContent = ''; el.classList.remove('danger', 'success'); }, opts.timeout);
+    }
+  }
+
+  // Save address to localStorage (safe demo)
+  function saveAddressToLocal(data) {
+    try {
+      localStorage.setItem('demo_address', JSON.stringify(data));
+      return true;
+    } catch (e) {
+      console.error('save error', e);
+      return false;
+    }
+  }
+
+  // Load address from localStorage
+  function loadAddressFromLocal() {
+    try {
+      const raw = localStorage.getItem('demo_address');
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Fill delivery UI (right column) after saving
+  function fillDeliveryUI(data) {
+    const nameEl = $(selectors.deliverName);
+    const addrEl = $(selectors.deliverAddr);
+    const phoneEl = $(selectors.deliverPhone);
+    if (!nameEl || !addrEl || !phoneEl) return;
+
+    nameEl.textContent = data.fullname || '—';
+    const parts = [];
+    if (data.addressline) parts.push(data.addressline);
+    if (data.city) parts.push(data.city);
+    if (data.state) parts.push(data.state);
+    if (data.pincode) parts.push(data.pincode);
+    addrEl.textContent = parts.join(', ');
+    phoneEl.textContent = data.mobile || '—';
+
+    // show edit button
+    const editBtn = $(selectors.editAddressBtn);
+    if (editBtn) editBtn.style.display = 'inline-block';
+  }
+
+  // Validate form inputs; returns { ok: boolean, data: {...}, error: '...' }
+  function validateAddressForm() {
+    const fullname = $((selectors.fullname)).value.trim();
+    const mobile = $((selectors.mobile)).value.trim();
+    const pincode = $((selectors.pincode)).value.trim();
+    const city = $((selectors.city)).value.trim();
+    const state = $((selectors.state)).value.trim();
+    const addressline = $((selectors.addressline)).value.trim();
+
+    if (!fullname) return { ok: false, error: 'Full name is required.' };
+    if (!mobile) return { ok: false, error: 'Mobile number is required.' };
+    if (!isValidIndianMobile(mobile)) return { ok: false, error: 'Enter a valid 10-digit Indian mobile number.' };
+    if (!addressline) return { ok: false, error: 'Address line is required.' };
+    if (!state) return { ok: false, error: 'Please select a state.' };
+
+    return {
+      ok: true,
+      data: { fullname, mobile, pincode, city, state, addressline }
+    };
+  }
+
+  // Hook up events
+  function bindEvents() {
+    // Autofill demo
+    const fillBtn = $(selectors.fillDemoBtn);
+    if (fillBtn) {
+      fillBtn.addEventListener('click', () => {
+        $((selectors.fullname)).value = 'Ajay Gupta';
+        $((selectors.mobile)).value = '9875346224';
+        $((selectors.pincode)).value = '400018';
+        const lookup = lookupPincode('400018');
+        if (lookup) {
+          $((selectors.city)).value = lookup.city;
+          $((selectors.state)).value = lookup.state;
+        }
+        $((selectors.addressline)).value = 'Flat 12A, Sunshine Towers, Andheri East';
+        showFeedback('Demo data filled. Click Save Address.', { type: 'success', timeout: 2200 });
+      });
+    }
+
+    // Pincode onchange -> fill city/state if demo map has it
+    const pincodeInput = $((selectors.pincode));
+    if (pincodeInput) {
+      pincodeInput.addEventListener('blur', (e) => {
+        const val = e.target.value.trim();
+        if (val.length === 6) {
+          const found = lookupPincode(val);
+          if (found) {
+            $((selectors.city)).value = found.city;
+            $((selectors.state)).value = found.state;
+            showFeedback('Pincode found — populated city/state (demo).', { type: 'success', timeout: 2000 });
+          } else {
+            showFeedback('Pincode not in demo database. Fill city/state manually.', { type: 'error', timeout: 3000 });
+          }
+        }
+      });
+    }
+
+    // Save address action
+    const saveBtn = $((selectors.saveBtn));
+    if (saveBtn) {
+      saveBtn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        const result = validateAddressForm();
+        if (!result.ok) {
+          showFeedback(result.error, { type: 'error', timeout: 3000 });
+          return;
+        }
+        const saved = saveAddressToLocal(result.data);
+        if (!saved) {
+          showFeedback('Failed to save address locally.', { type: 'error', timeout: 3000 });
+          return;
+        }
+        showFeedback('Address saved. Proceed to Order Summary.', { type: 'success', timeout: 2500 });
+        fillDeliveryUI(result.data);
+
+        // navigate to step 2 (order summary)
+        // we simulate multi-step flow by pushing state so back works
+        try {
+          history.pushState({ step: 2 }, '', '#order-summary');
+        } catch (e) {
+          // ignore
+        }
+        // reveal order summary (UI code should toggle visibility)
+        const orderCard = document.querySelector(selectors.orderSummaryCard);
+        if (orderCard) orderCard.scrollIntoView({ behavior: 'smooth' });
+      });
+    }
+
+    // Edit address button scrolls to address step
+    const editBtn = $(selectors.editAddressBtn);
+    if (editBtn) {
+      editBtn.addEventListener('click', () => {
+        const addressEl = document.querySelector(selectors.addressStep);
+        if (addressEl) addressEl.scrollIntoView({ behavior: 'smooth' });
+      });
+    }
+
+    // Proceed to payment
+    const proceedBtn = $(selectors.proceedPaymentBtn);
+    if (proceedBtn) {
+      proceedBtn.addEventListener('click', (e) => {
+        const saved = loadAddressFromLocal();
+        if (!saved) {
+          showFeedback('Please save a delivery address first.', { type: 'error', timeout: 2400 });
+          return;
+        }
+        // push state for payment step so back works
+        try {
+          history.pushState({ step: 3 }, '', '#payment');
+        } catch (err) {}
+        // reveal payment card UIs (your HTML should toggle display)
+        const paymentCard = document.querySelector(selectors.paymentCard);
+        if (paymentCard) {
+          paymentCard.classList.remove('hidden');
+          paymentCard.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+    }
+
+    // popstate handler so back/forward map to steps
+    window.addEventListener('popstate', (ev) => {
+      const state = (ev.state && ev.state.step) || null;
+      handleStepState(state);
+    });
+
+    // initialize fallback for initial load to a step
+    window.addEventListener('load', () => {
+      // If user returns to page and earlier address saved, populate
+      const saved = loadAddressFromLocal();
+      if (saved) fillDeliveryUI(saved);
+
+      // if URL hash says #payment or #order-summary, push state so popstate works
+      if (location.hash === '#payment') history.replaceState({ step: 3 }, '', '#payment');
+      else if (location.hash === '#order-summary') history.replaceState({ step: 2 }, '', '#order-summary');
+      else history.replaceState({ step: 1 }, '', '#address');
+    });
+
+    // A friendly back-arrow handler that tries to use history, else navigates to safe fallback
+    // Example usage for a back button: backBtn.addEventListener('click', goBackSafely)
+    window.goBackSafely = function (fallbackUrl = '/') {
+      try {
+        if (window.history.length > 1) {
+          history.back();
+        } else if (document.referrer && new URL(document.referrer).origin === location.origin) {
+          location.href = document.referrer;
+        } else {
+          location.href = fallbackUrl;
+        }
+      } catch (e) {
+        location.href = fallbackUrl;
+      }
+    };
+  }
+
+  // Respond to step state and show/hide UI accordingly (basic)
+  function handleStepState(step) {
+    const paymentCard = document.querySelector('#paymentCard');
+    const orderCard = document.querySelector('#orderSummaryCard');
+    const addressSection = document.querySelector('#addressStep');
+    const confirmation = document.querySelector('#confirmationCard');
+
+    // simple class toggling — adapt to the real UI framework you're using
+    if (step === 3) {
+      if (paymentCard) paymentCard.classList.remove('hidden');
+      if (orderCard) orderCard.classList.remove('hidden');
+      if (addressSection) addressSection.classList.add('hidden');
+    } else if (step === 2) {
+      if (orderCard) orderCard.classList.remove('hidden');
+      if (paymentCard) paymentCard.classList.add('hidden');
+      if (addressSection) addressSection.classList.remove('hidden');
+    } else if (step === 1) {
+      if (addressSection) addressSection.classList.remove('hidden');
+      if (orderCard) orderCard.classList.add('hidden');
+      if (paymentCard) paymentCard.classList.add('hidden');
+      if (confirmation) confirmation.classList.add('hidden');
+    } else {
+      // unknown: show address step
+      if (addressSection) addressSection.classList.remove('hidden');
+      if (orderCard) orderCard.classList.add('hidden');
+      if (paymentCard) paymentCard.classList.add('hidden');
+    }
+  }
+
+  // Initialize
+  bindEvents();
+})();
+</script>
+<script>
+  document.getElementById('addressForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    alert('Address saved successfully!');
+  
+  });
+</script>
+
+</body>
+</html>
